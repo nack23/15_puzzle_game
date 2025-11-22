@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15 Puzzle Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: #121212;
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    #timer {
+      margin: 10px;
+      font-size: 1.2rem;
+      color: #00ffcc;
+    }
+
+    #puzzle {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 90vmin;
+      height: 90vmin;
+      max-width: 500px;
+      max-height: 500px;
+    }
+
+    .tile {
+      background: #3498db;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2rem;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .empty {
+      background: #2c2c2c;
+      cursor: default;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #2ecc71;
+    }
+
+    #rules-link {
+      margin-top: 15px;
+      color: #00aaff;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .modal, #win-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .modal-content, .win-content {
+      background: #1e1e1e;
+      padding: 20px;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 400px;
+      text-align: left;
+      position: relative;
+    }
+
+    .modal-content h2,
+    .win-content h2 {
+      margin-bottom: 10px;
+      color: #00ffcc;
+    }
+
+    .modal-content p {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      font-size: 20px;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .win-content {
+      text-align: center;
+      animation: popIn 0.4s ease;
+    }
+
+    .win-content h2 {
+      color: #00ff88;
+      font-size: 2rem;
+      margin-bottom: 15px;
+    }
+
+    .win-content p {
+      font-size: 1.1rem;
+      color: #eee;
+    }
+
+    .win-content .emoji {
+      font-size: 3rem;
+      margin-bottom: 10px;
+      animation: bounce 1s infinite;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 1.5rem; }
+      .tile { font-size: 1.5rem; }
+      button { font-size: 0.9rem; padding: 8px 18px; }
+      .win-content h2 { font-size: 1.6rem; }
+      .win-content p { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="timer">Time: 00:00</div>
+  <h1>15 Puzzle Game</h1>
+  <div id="puzzle"></div>
+  <button onclick="shuffleTiles()">Shuffle</button>
+  <br></br>
+  <div id="rules-link" onclick="showRules()">📖 How to Play?</div>
+
+  <!-- Rules Modal -->
+  <div class="modal" id="rules-modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeRules()">✖</span>
+      <h2>How to Play</h2>
+      <p>This is the classic 15 Puzzle game.</p>
+      <p>🧩 There are 15 numbered tiles and one empty space.</p>
+      <p>👉 Tap on a tile next to the empty space to move it.</p>
+      <p>🎯 Goal: Arrange the numbers in order from 1 to 15 like this:</p>
+      <pre>
+1  2  3  4  
+5  6  7  8  
+9 10 11 12  
+13 14 15   
+      </pre>
+      <p>When you solve it, you’ll get a 🎉 message!</p>
+    </div>
+  </div>
+
+  <!-- Win Modal -->
+  <div class="modal" id="win-modal">
+    <div class="win-content">
+      <span class="close-btn" onclick="closeWin()">✖</span>
+      <div class="emoji">🎉</div>
+      <h2>Congratulations!</h2>
+      <p>You solved the puzzle successfully!</p>
+    </div>
+  </div>
+
+  <!-- Sound Effects -->
+<audio id="moveSound" preload="auto">
+  <source src="data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA..." type="audio/mp3">
+</audio>
+
+
+  <audio id="winSound" src="https://www.soundjay.com/human/sounds/applause-8.mp3" preload="auto"></audio>
+
+  <script>
+    const puzzle = document.getElementById('puzzle');
+    const moveSound = document.getElementById('moveSound');
+    const winSound = document.getElementById('winSound');
+    const timerEl = document.getElementById('timer');
+
+    let tiles = [];
+    let timerInterval;
+    let secondsElapsed = 0;
+
+    function createTiles() {
+      tiles = [...Array(15).keys()].map(i => i + 1);
+      tiles.push(null);
+      render();
+    }
+
+    function render() {
+      puzzle.innerHTML = '';
+      tiles.forEach((tile, i) => {
+        const div = document.createElement('div');
+        div.classList.add('tile');
+        if (tile === null) {
+          div.classList.add('empty');
+        } else {
+          div.innerText = tile;
+          div.addEventListener('click', () => moveTile(i));
+        }
+        puzzle.appendChild(div);
+      });
+    }
+
+    function moveTile(index) {
+      const emptyIndex = tiles.indexOf(null);
+      const validMoves = [index - 1, index + 1, index - 4, index + 4];
+
+      if (
+        validMoves.includes(emptyIndex) &&
+        (Math.floor(emptyIndex / 4) === Math.floor(index / 4) || Math.abs(emptyIndex - index) === 4)
+      ) {
+        [tiles[index], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[index]];
+        render();
+        moveSound.currentTime = 0;
+        moveSound.play();
+        checkWin();
+      }
+    }
+
+    function shuffleTiles() {
+      for (let i = tiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+      }
+      render();
+      startTimer();
+    }
+
+    function checkWin() {
+      for (let i = 0; i < 15; i++) {
+        if (tiles[i] !== i + 1) return;
+      }
+      if (tiles[15] === null) {
+        stopTimer();
+        setTimeout(() => {
+          winSound.play();
+          document.getElementById("win-modal").style.display = 'flex';
+        }, 300);
+      }
+    }
+
+    function showRules() {
+      document.getElementById('rules-modal').style.display = 'flex';
+    }
+
+    function closeRules() {
+      document.getElementById('rules-modal').style.display = 'none';
+    }
+
+    function closeWin() {
+      document.getElementById('win-modal').style.display = 'none';
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      secondsElapsed = 0;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+      const seconds = (secondsElapsed % 60).toString().padStart(2, '0');
+      timerEl.innerText = `Time: ${minutes}:${seconds}`;
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+    }
+
+    createTiles();
+  </script>
+
+</body>
+</html>
